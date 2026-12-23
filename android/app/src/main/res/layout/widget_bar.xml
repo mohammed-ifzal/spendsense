@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="8dp" android:paddingBottom="8dp" android:gravity="center_vertical">
+<ImageView android:id="@+id/widget_head" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitStart" />
+<FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:layout_marginEnd="10dp"><ImageView android:id="@+id/widget_balance" android:layout_width="wrap_content" android:layout_height="wrap_content" android:adjustViewBounds="true" android:scaleType="fitStart" /></FrameLayout>
+<FrameLayout android:id="@+id/widget_log" android:layout_width="92dp" android:layout_height="44dp"  android:contentDescription="@string/widget_log_label"><ImageView android:id="@+id/widget_log_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:importantForAccessibility="no"/></FrameLayout>
+</LinearLayout>

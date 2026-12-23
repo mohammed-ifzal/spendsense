@@ -50,6 +50,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Installs beside the real app instead of asking to replace it.
+            applicationIdSuffix = ".debug"
+        }
         release {
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true

@@ -11,7 +11,7 @@
     <string name="widget_bar">SpendSense Bar</string>
     <string name="widget_bar_text">One row: safe to spend today, your balance and Log</string>
     <string name="widget_log_label">Log a payment</string>
-    <string name="widget_empty">Open SpendSense to set this up</string>
-    <string name="widget_old">Open SpendSense to update this</string>
+    <string name="widget_empty">Open the app to start</string>
+    <string name="widget_old">Open the app to update</string>
     <string name="widget_hidden_label">SpendSense, amounts hidden</string>
 </resources>

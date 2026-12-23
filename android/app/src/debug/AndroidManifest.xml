@@ -4,4 +4,9 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <application>
+        <activity
+            android:name="com.financetracker.finance_tracker.WidgetPreviewActivity"
+            android:exported="true"/>
+    </application>
 </manifest>

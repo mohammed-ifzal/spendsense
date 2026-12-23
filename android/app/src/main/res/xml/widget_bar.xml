@@ -2,7 +2,7 @@
 <!-- The hourly update only redraws, so the day's numbers move on after midnight. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:description="@string/widget_bar_text"
-    android:initialLayout="@layout/spend_widget"
+    android:initialLayout="@layout/widget_bar"
     android:previewImage="@drawable/widget_preview_bar"
     android:minWidth="250dp"
     android:minHeight="50dp"

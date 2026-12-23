@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- A lit top edge: the lighter shape shows 1dp above the darker one. -->
+    <item><shape><gradient android:angle="270" android:startColor="#FFE6EB" android:endColor="#DC8A9D"/><corners android:radius="26dp"/></shape></item>
+    <item android:top="1dp" android:left="1dp" android:right="1dp" android:bottom="1dp"><shape>
+        <gradient android:angle="315" android:startColor="#F8C6D0" android:endColor="#E394A6"/>
+        <corners android:radius="25dp"/>
+    </shape></item>
+</layer-list>

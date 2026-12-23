@@ -5,9 +5,9 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.graphics.Bitmap
 import android.graphics.Typeface
 import android.os.Bundle
-import android.util.SizeF
 import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetPlugin
@@ -19,10 +19,10 @@ import java.util.concurrent.TimeUnit
  * The home-screen widgets: safe to spend, the spending account's balance, the
  * last seven days and a Log button that opens quick entry like the tile does.
  * The app pushes the numbers (lib/services/widget_service.dart); a widget never
- * uses the network. [WidgetArt] draws them. One small class per entry in the
+ * uses the network. [WidgetArt] draws the text. One small class per entry in the
  * launcher's widget list, all the same apart from the style.
  */
-abstract class SpendWidget(private val style: WidgetStyle) : HomeWidgetProvider() {
+abstract class SpendWidget(private val style: WidgetStyle, private val small: Boolean = false) : HomeWidgetProvider() {
 
     override fun onUpdate(
         context: Context,
@@ -33,45 +33,80 @@ abstract class SpendWidget(private val style: WidgetStyle) : HomeWidgetProvider(
         for (id in appWidgetIds) show(context, appWidgetManager, id, widgetData)
     }
 
-    /** Resized or moved to a different grid: draw it again at the new size. */
+    /** Resized or moved to a different grid: large amounts may fit differently. */
     override fun onAppWidgetOptionsChanged(
         context: Context, manager: AppWidgetManager, id: Int, options: Bundle?,
     ) = show(context, manager, id, HomeWidgetPlugin.getData(context))
 
     private fun show(context: Context, manager: AppWidgetManager, id: Int, prefs: SharedPreferences) {
-        val data = read(context, prefs)
-        val options = manager.getAppWidgetOptions(id)
-        val info = manager.getAppWidgetInfo(id)
-        val density = context.resources.displayMetrics.density
-        fun size(key: String, fallback: Int?) =
-            options.getInt(key).takeIf { it > 0 }?.toFloat() ?: ((fallback ?: 480) / density)
-        // Upright, a launcher gives the narrow width and the tall height.
-        val w = size(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, info?.minWidth)
-        val h = size(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, info?.minHeight)
-        manager.updateAppWidget(id, build(context, data, SizeF(w, h), density))
+        val usual = if (small) 150 else 320
+        // Only used to shrink a long amount; the layout does the rest.
+        val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+            .takeIf { it >= 110 } ?: usual
+        manager.updateAppWidget(id, build(context, read(context, prefs), minOf(width, usual * 2).toFloat()))
     }
 
-    private fun build(context: Context, data: WidgetData, size: SizeF, density: Float): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.spend_widget)
+    internal fun build(context: Context, data: WidgetData, width: Float): RemoteViews {
+        val blush = style == WidgetStyle.BLUSH
+        val ink = if (blush) WidgetArt.BLUSH else WidgetArt.NIGHT
         val art = art(context)
-        // Enough pixels to be sharp, few enough for the launcher's limit.
-        val scale = minOf(density, 3f)
-        val picture = art.draw(
-            style, data, (size.width * scale).toInt(), (size.height * scale).toInt(), scale)
-        views.setImageViewBitmap(R.id.widget_art, picture)
-        views.setContentDescription(R.id.widget_art, describe(context, data))
-        // An invisible, tappable area over the drawn button.
-        val wide = WidgetArt.wide(size.width)
-        val spot = when (style) {
-            WidgetStyle.BAR -> R.id.widget_log_middle
-            WidgetStyle.WEEK -> if (wide) R.id.widget_log_top_wide else R.id.widget_log_top
-            else -> if (wide) R.id.widget_log_bottom_wide else R.id.widget_log_bottom
+        val dpi = context.resources.displayMetrics.densityDpi
+        fun RemoteViews.picture(view: Int, bitmap: Bitmap) {
+            bitmap.density = dpi // Shown one to one, so it stays sharp.
+            setImageViewBitmap(view, bitmap)
         }
-        for (view in listOf(R.id.widget_log_bottom, R.id.widget_log_bottom_wide, R.id.widget_log_top,
-            R.id.widget_log_top_wide, R.id.widget_log_middle)) {
-            views.setViewVisibility(view, if (view == spot) View.VISIBLE else View.GONE)
-            views.setOnClickPendingIntent(view, open(context, MainActivity.ACTION_QUICK_ENTRY, 1))
+        val views = RemoteViews(
+            context.packageName,
+            when (style) {
+                WidgetStyle.BAR -> R.layout.widget_bar
+                WidgetStyle.WEEK -> if (small) R.layout.widget_week_small else R.layout.widget_week
+                else -> if (small) R.layout.widget_small else R.layout.widget_wide
+            },
+        )
+        // What is left for the words, after the margins, the button and the bars.
+        val inside = width - if (small) 32 else 40
+        val beside = inside - if (small) 50 else if (style == WidgetStyle.BAR) 116 else 132
+        views.picture(
+            R.id.widget_head,
+            when (style) {
+                WidgetStyle.BAR -> art.headline(data, ink, 30f, beside * 0.6f, twoLines = false, balance = false)
+                WidgetStyle.WEEK -> if (small) art.headline(data, ink, 32f, beside, twoLines = true, balance = true)
+                    else art.headline(data, ink, 42f, (inside - 72) * 0.6f, twoLines = false, balance = false)
+                else -> if (small) art.headline(data, ink, 36f, inside, twoLines = false, balance = true)
+                    else art.headline(data, ink, 46f, beside, twoLines = false, balance = false)
+            },
+        )
+        if (!small) {
+            views.setViewVisibility(R.id.widget_balance, if (data.safe == null) View.INVISIBLE else View.VISIBLE)
+            if (data.safe != null) {
+                views.picture(R.id.widget_balance, art.balance(data, ink, when (style) {
+                    WidgetStyle.BAR -> beside * 0.4f
+                    WidgetStyle.WEEK -> (inside - 72) * 0.4f
+                    else -> beside
+                }))
+            }
         }
+        if (style != WidgetStyle.BAR) {
+            WidgetArt.levels(data.week).forEachIndexed { i, level ->
+                val today = i == 6
+                views.setImageViewResource(BARS[i], when {
+                    blush -> if (today) R.drawable.widget_bar_blush_today else R.drawable.widget_bar_blush
+                    else -> if (today) R.drawable.widget_bar_today else R.drawable.widget_bar_day
+                })
+                views.setInt(BARS[i], "setImageLevel", level)
+                if (!small && style != WidgetStyle.WEEK) views.picture(LETTERS[i], art.letter(data.days[i], ink, today))
+            }
+        }
+        val word = !small && style != WidgetStyle.WEEK
+        views.picture(R.id.widget_log_text, art.log(ink, word))
+        views.setInt(R.id.widget_log, "setBackgroundResource", when {
+            blush -> if (!word) R.drawable.widget_round_blush else R.drawable.widget_button_blush
+            else -> if (!word) R.drawable.widget_round else R.drawable.widget_button
+        })
+        views.setInt(R.id.widget_root, "setBackgroundResource",
+            if (blush) R.drawable.widget_card_blush else R.drawable.widget_card)
+        views.setContentDescription(R.id.widget_head, describe(context, data))
+        views.setOnClickPendingIntent(R.id.widget_log, open(context, MainActivity.ACTION_QUICK_ENTRY, 1))
         views.setOnClickPendingIntent(R.id.widget_root, open(context, Intent.ACTION_MAIN, 2))
         return views
     }
@@ -127,26 +162,30 @@ abstract class SpendWidget(private val style: WidgetStyle) : HomeWidgetProvider(
         )
 
     companion object {
-        private var shared: WidgetArt? = null
+        private val BARS = intArrayOf(R.id.bar_0, R.id.bar_1, R.id.bar_2, R.id.bar_3, R.id.bar_4, R.id.bar_5, R.id.bar_6)
+        private val LETTERS = intArrayOf(R.id.day_0, R.id.day_1, R.id.day_2, R.id.day_3, R.id.day_4, R.id.day_5, R.id.day_6)
 
-        private fun art(context: Context): WidgetArt = shared ?: run {
+        private var faces: List<Typeface>? = null
+
+        private fun art(context: Context): WidgetArt {
             fun face(file: String, axes: String, fallback: Typeface) =
                 Typeface.Builder(context.assets, "flutter_assets/assets/fonts/$file")
                     .setFontVariationSettings(axes).build() ?: fallback
-            WidgetArt(
-                serif = face("SourceSerif4.ttf", "'opsz' 40, 'wght' 400", Typeface.SERIF),
-                sans = face("Geist.ttf", "'wght' 400", Typeface.SANS_SERIF),
-                sansMedium = face("Geist.ttf", "'wght' 500", Typeface.DEFAULT_BOLD),
-            ).also { shared = it }
+            val f = faces ?: listOf(
+                face("SourceSerif4.ttf", "'opsz' 40, 'wght' 400", Typeface.SERIF),
+                face("Geist.ttf", "'wght' 400", Typeface.SANS_SERIF),
+                face("Geist.ttf", "'wght' 500", Typeface.DEFAULT_BOLD),
+            ).also { faces = it }
+            return WidgetArt(f[0], f[1], f[2], context.resources.displayMetrics.density)
         }
     }
 }
 
 /** Night, wide. Keeps the first widget's name, so one already placed carries on. */
 class SpendWidgetProvider : SpendWidget(WidgetStyle.NIGHT)
-class NightSmallWidget : SpendWidget(WidgetStyle.NIGHT)
+class NightSmallWidget : SpendWidget(WidgetStyle.NIGHT, small = true)
 class BlushWidget : SpendWidget(WidgetStyle.BLUSH)
-class BlushSmallWidget : SpendWidget(WidgetStyle.BLUSH)
+class BlushSmallWidget : SpendWidget(WidgetStyle.BLUSH, small = true)
 class WeekWidget : SpendWidget(WidgetStyle.WEEK)
-class WeekSmallWidget : SpendWidget(WidgetStyle.WEEK)
+class WeekSmallWidget : SpendWidget(WidgetStyle.WEEK, small = true)
 class BarWidget : SpendWidget(WidgetStyle.BAR)
