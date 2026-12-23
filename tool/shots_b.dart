@@ -6,6 +6,7 @@ import 'package:finance_tracker/screens/people/person_screen.dart';
 import 'package:finance_tracker/screens/settings/delete_account_screen.dart';
 import 'package:finance_tracker/screens/settings/privacy_screen.dart';
 import 'package:finance_tracker/screens/settings/settings_screen.dart';
+import 'package:finance_tracker/screens/settings/widgets_screen.dart';
 import 'package:finance_tracker/services/app_lock_service.dart';
 import 'package:finance_tracker/services/notification_service.dart';
 import 'package:finance_tracker/services/widget_service.dart';
@@ -97,6 +98,7 @@ void main() {
   });
   shot('privacy', (t) => unlocked(t, const PrivacyScreen(), height: 1150));
   shot('delete-account', (t) => unlocked(t, const DeleteAccountScreen()));
+  shot('widgets', (t) => unlocked(t, const WidgetsScreen(), height: 1600));
   shot('settings-demo', (t) async {
     await open(t);
     await tryDemo(t);

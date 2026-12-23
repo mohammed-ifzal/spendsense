@@ -237,7 +237,7 @@ void main() {
     await tap(t, find.text('Try the demo'));
     expect(find.text('Demo with made-up data. Nothing is saved.'), findsOneWidget);
     await write(t, 'chai 20');
-    expect(find.textContaining('needs an account'), findsOneWidget);
+    expect(find.textContaining('off in the demo'), findsOneWidget);
     expect(find.text('Save'), findsOneWidget, reason: 'the form still opens');
     appNavigatorKey.currentState!.popUntil((r) => r.isFirst);
     await settle(t);

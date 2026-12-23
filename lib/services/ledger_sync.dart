@@ -43,10 +43,15 @@ class LedgerSync {
     final svc = SupabaseService.instance;
     final now = DateTime.now();
     try {
-      final (accounts, balances, month, budgets, payments) = await (
+      final (accounts, balances, month, week, budgets, payments) = await (
         svc.getAccounts(),
         svc.getAccountBalances(),
         svc.getTransactionsForMonth(now),
+        // Early in a month these reach back into the last one.
+        svc.getTransactionsBetween(
+          DateTime(now.year, now.month, now.day - 6),
+          DateTime(now.year, now.month, now.day + 1),
+        ),
         svc.getCategoryBudgets(),
         svc.getRecurringPayments(),
       ).wait;
@@ -59,7 +64,13 @@ class LedgerSync {
         await WidgetService.instance.sync(
           accountName: spending.displayName,
           balancePaise: paiseFromDouble(balance),
-          spentTodayPaise: lastSevenDays(month, now).last.$2,
+          leftPaise: SafeToSpend.of(
+            accountBalancePaise: paiseFromDouble(balance),
+            accountId: spending.id,
+            payments: payments,
+            now: now,
+          ).leftPaise,
+          weekPaise: [for (final (_, spent) in lastSevenDays(week, now)) spent],
         );
       }
     } catch (e) {

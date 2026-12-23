@@ -45,10 +45,12 @@ class AIService {
   static const chatModel = 'claude-sonnet-5-6';
 
   static const _demoParse =
-      'Reading sentences needs an account. The form works in the demo.';
+      'Reading sentences is off in the demo. The form works.';
   static const _demoAsk =
-      'Ask needs an account, because questions are sent to Claude. The rest of the demo works without one.';
-  static const _demoMonth = 'Month summaries need an account.';
+      'Ask is off in the demo. In the full app it answers from your own entries.';
+  static const _demoMonth = 'Month summaries are off in the demo.';
+  static const _off =
+      'AI features are off for this account. Everything else works, including the form.';
   static const _limitParse =
       'That’s all the sentences for today. The form still works, and this resets at midnight.';
   static const _limitAsk =
@@ -657,7 +659,8 @@ Trend: this month so far — ${trendFor(thisMonth)}. Last month — ${trendFor(l
   }
 
   /// POST to the claude-proxy; null on any transport/API failure.
-  /// [AiUnavailable] when today's requests are used up.
+  /// [AiUnavailable] when AI is off for this login or today's requests are
+  /// used up.
   Future<Map<String, dynamic>?> _postMessages(Map<String, dynamic> body,
       {Duration timeout = const Duration(seconds: 60)}) async {
     // The proxy only serves signed-in users.
@@ -673,6 +676,9 @@ Trend: this month so far — ${trendFor(thisMonth)}. Last month — ${trendFor(l
           body: jsonEncode(body),
         )
         .timeout(timeout);
+    if (response.statusCode == 403 && response.body.contains('"ai_off"')) {
+      throw const AiUnavailable(_off);
+    }
     if (response.statusCode == 429 &&
         response.body.contains('"daily_limit"')) {
       throw AiUnavailable(

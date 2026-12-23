@@ -52,6 +52,12 @@ Future<void> main() async {
   await WidgetService.instance.init();
   await NotificationService.instance.init();
 
+  // The web version is a public demo: it opens on made-up data, with a link to
+  // sign in. Anyone already signed in goes to their own data.
+  if (kIsWeb && Supabase.instance.client.auth.currentSession == null) {
+    await Demo.start();
+  }
+
   runApp(const FinanceTrackerApp());
 }
 
@@ -100,7 +106,8 @@ class _AuthGateState extends State<AuthGate> {
     _subscription = Supabase.instance.client.auth.onAuthStateChange.listen(
       (state) {
         if (!mounted) return;
-        if (state.event == AuthChangeEvent.passwordRecovery) Demo.stop();
+        // A real session always wins over the demo.
+        if (state.session != null) Demo.stop();
         setState(() {
           if (state.event == AuthChangeEvent.passwordRecovery) {
             _settingPassword = true;

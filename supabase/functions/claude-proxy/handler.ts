@@ -6,7 +6,9 @@
 // Deploy:   supabase functions deploy claude-proxy
 // Secret:   supabase secrets set ANTHROPIC_API_KEY=...
 //
-// Each user gets a fixed number of requests a day (table ai_usage, migration
+// Only the logins in ALLOWED_USER_IDS (comma-separated user ids) may use it:
+//           supabase secrets set ALLOWED_USER_IDS=...
+// Without that secret nobody can. Each user also gets a fixed number of requests a day (table ai_usage, migration
 // 010), so one account can't run up the bill.
 
 import { asService, reply, signedInUser } from "../_shared/http.ts";
@@ -46,6 +48,11 @@ export function kindOf(input: Record<string, unknown>): Kind {
     : "ask";
 }
 
+function isAllowed(user: string): boolean {
+  return (Deno.env.get("ALLOWED_USER_IDS") ?? "")
+    .split(",").map((id) => id.trim()).filter(Boolean).includes(user);
+}
+
 async function takeQuota(user: string, kind: Kind): Promise<boolean> {
   const res = await asService("POST", "/rest/v1/rpc/take_ai_quota", {
     p_user: user,
@@ -67,7 +74,8 @@ export async function handle(req: Request): Promise<Response> {
 
   try {
     const user = await signedInUser(req);
-    if (!user) return reply(401, { error: "Sign in first" });
+    // Signed out or not on the list: the same answer, before anything is read.
+    if (!user || !isAllowed(user)) return reply(403, { error: "ai_off" });
 
     const raw = await req.text();
     if (raw.length > MAX_BODY_CHARS) {

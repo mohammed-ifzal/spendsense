@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/app_events.dart';
@@ -401,7 +402,12 @@ class _DemoNote extends StatelessWidget {
           style: AppText.small,
         ),
       ),
-      TextLink('Leave', alignEnd: true, onTap: Demo.stop),
+      // On the web the demo is the front door, so this is the way in.
+      TextLink(
+        kIsWeb ? 'Sign in' : 'Leave',
+        alignEnd: true,
+        onTap: Demo.stop,
+      ),
     ],
   );
 }

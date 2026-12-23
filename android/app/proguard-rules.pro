@@ -7,7 +7,8 @@
 -keep class com.dexterous.flutterlocalnotifications.models.** { *; }
 -keepattributes Signature,*Annotation*
 
-# home_widget finds the widget class by its name.
+# home_widget finds the widget classes by name.
+-keep class com.financetracker.finance_tracker.*Widget { *; }
 -keep class com.financetracker.finance_tracker.SpendWidgetProvider { *; }
 
 # local_auth: keep the plugin's generated message classes whole.

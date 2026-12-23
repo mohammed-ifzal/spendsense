@@ -10,6 +10,7 @@ for (
     SUPABASE_ANON_KEY: "anon",
     SUPABASE_SERVICE_ROLE_KEY: "service",
     ANTHROPIC_API_KEY: "key",
+    ALLOWED_USER_IDS: "u1, u3",
   })
 ) Deno.env.set(k, v);
 
@@ -84,9 +85,26 @@ Deno.test("a rejected request doesn't use up the day", async () => {
   same((await proxy(post({ ...sentence, model: "other" }))).status, 400);
 });
 
+Deno.test("not on the list: AI is off, nothing counted, Claude never called", async () => {
+  fake({ "/auth/v1/user": [200, { id: "u2" }] });
+  const res = await proxy(post(sentence));
+  same([res.status, await res.json()], [403, { error: "ai_off" }]);
+  same(calls.length, 1);
+});
+
+Deno.test("no list set: AI is off for everyone", async () => {
+  const list = Deno.env.get("ALLOWED_USER_IDS")!;
+  for (const value of ["", " , "]) {
+    Deno.env.set("ALLOWED_USER_IDS", value);
+    fake({ "/auth/v1/user": user });
+    same((await proxy(post(sentence))).status, 403);
+  }
+  Deno.env.set("ALLOWED_USER_IDS", list);
+});
+
 Deno.test("signed out: refused by both", async () => {
   fake({ "/auth/v1/user": [401, {}] });
-  same((await proxy(post(sentence))).status, 401);
+  same((await proxy(post(sentence))).status, 403);
   same((await remove(post({ confirm: "DELETE" }))).status, 401);
 });
 

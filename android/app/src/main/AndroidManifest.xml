@@ -2,19 +2,20 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- The only permissions: Internet for Supabase sync, USE_BIOMETRIC for
          the optional app lock, POST_NOTIFICATIONS for bill and
-         budget reminders (asked for when one is switched on). Nothing else — no SMS, no
+         budget reminders (asked for when one is switched on),
+         RECEIVE_BOOT_COMPLETED to set reminders again after a restart. Nothing else — no SMS, no
          contacts, no storage, no accessibility, no location, no
          notification listener. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.USE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Declared by flutter_local_notifications; reminders don't vibrate. -->
     <uses-permission android:name="android.permission.VIBRATE" tools:node="remove"/>
     <!-- Declared by WorkManager, which home_widget only uses for background
          callbacks. The app has none, so it never starts (see the provider). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" tools:node="remove"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove"/>
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove"/>
 
     <application
@@ -65,9 +66,10 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE"/>
             </intent-filter>
         </service>
+        <!-- One entry per widget in the launcher's list. -->
         <receiver
             android:name=".SpendWidgetProvider"
-            android:label="SpendSense"
+            android:label="@string/widget_night"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
@@ -75,6 +77,72 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/spend_widget_info"/>
+        </receiver>
+        <receiver
+            android:name=".NightSmallWidget"
+            android:label="@string/widget_night"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_night_small"/>
+        </receiver>
+        <receiver
+            android:name=".BlushWidget"
+            android:label="@string/widget_blush"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_blush"/>
+        </receiver>
+        <receiver
+            android:name=".BlushSmallWidget"
+            android:label="@string/widget_blush"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_blush_small"/>
+        </receiver>
+        <receiver
+            android:name=".WeekWidget"
+            android:label="@string/widget_week"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_week"/>
+        </receiver>
+        <receiver
+            android:name=".WeekSmallWidget"
+            android:label="@string/widget_week"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_week_small"/>
+        </receiver>
+        <receiver
+            android:name=".BarWidget"
+            android:label="@string/widget_bar"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_bar"/>
         </receiver>
         <provider
             android:name="androidx.startup.InitializationProvider"
@@ -90,6 +158,18 @@
         <receiver
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver"
             android:exported="false"/>
+        <!-- Android forgets scheduled reminders on a restart or an app update;
+             this sets them again. -->
+        <receiver
+            android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

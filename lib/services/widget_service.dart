@@ -2,17 +2,34 @@ import 'package:flutter/foundation.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../core/format.dart';
 import 'app_lock_service.dart';
 
-/// Pushes the spending account's balance and today's spending to the Android home-screen
-/// widget. The widget never loads anything itself.
+/// The widgets in the launcher's list. [provider] is the Android class, [image]
+/// its picture in assets/widgets.
+enum HomeWidgetKind {
+  nightWide('Night, wide', 'SpendWidgetProvider', 'night_wide'),
+  nightSmall('Night, small', 'NightSmallWidget', 'night_small'),
+  blushWide('Blush, wide', 'BlushWidget', 'blush_wide'),
+  blushSmall('Blush, small', 'BlushSmallWidget', 'blush_small'),
+  weekWide('Week, wide', 'WeekWidget', 'week_wide'),
+  weekSmall('Week, small', 'WeekSmallWidget', 'week_small'),
+  bar('Bar, one row', 'BarWidget', 'bar');
+
+  const HomeWidgetKind(this.label, this.provider, this._file);
+  final String label;
+  final String provider;
+  final String _file;
+
+  String get image => 'assets/widgets/$_file.png';
+}
+
+/// Pushes the numbers the home-screen widgets show. A widget never loads
+/// anything itself.
 class WidgetService {
   WidgetService._();
   static final WidgetService instance = WidgetService._();
 
   static const _hideKey = 'widget_hide_amounts';
-  static const _provider = 'SpendWidgetProvider';
 
   /// On by default while app lock is on, until chosen by hand.
   final hideAmounts = ValueNotifier<bool>(false);
@@ -48,33 +65,46 @@ class WidgetService {
 
   Future<void> _pushHidden() => _push({'hidden': hideAmounts.value});
 
+  /// Amounts in paise. [weekPaise] is the seven days ending today. The widget
+  /// itself moves on after midnight: a new empty day, and [leftPaise] shared
+  /// over the days that are left by then.
   Future<void> sync({
     required String accountName,
     required int balancePaise,
-    required int spentTodayPaise,
+    required int leftPaise,
+    required List<int> weekPaise,
   }) {
-    final (whole, part) = splitMoney(balancePaise);
     final now = DateTime.now();
     return _push({
       'hidden': hideAmounts.value,
-      'title': '$accountName balance',
-      'whole': whole,
-      'part': part,
-      'negative': balancePaise < 0,
-      'spent': '${money(spentTodayPaise)} spent today',
-      // The widget shows ₹0.00 once this day is over.
+      'account': accountName,
+      'balance': '$balancePaise',
+      'left': '$leftPaise',
+      'week': weekPaise.join(','),
       'day': '${now.year}-${now.month}-${now.day}',
     });
   }
 
-  /// Signed out: the widget goes back to its empty state.
+  /// Signed out: the widgets go back to their empty state.
   Future<void> clear() => _push({
-        'title': null,
-        'whole': null,
-        'part': null,
-        'spent': null,
+        'account': null,
+        'balance': null,
+        'left': null,
+        'week': null,
         'day': null,
       });
+
+  /// Asks the launcher to place one. False when it can't be asked.
+  Future<bool> add(HomeWidgetKind kind) async {
+    try {
+      if (await HomeWidget.isRequestPinWidgetSupported() != true) return false;
+      await HomeWidget.requestPinWidget(androidName: kind.provider);
+      return true;
+    } catch (e) {
+      debugPrint('[WidgetService] add error: $e');
+      return false;
+    }
+  }
 
   Future<void> _push(Map<String, Object?> values) async {
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
@@ -87,7 +117,9 @@ class WidgetService {
             await HomeWidget.saveWidgetData<String>(e.key, v as String?);
         }
       }
-      await HomeWidget.updateWidget(androidName: _provider);
+      for (final kind in HomeWidgetKind.values) {
+        await HomeWidget.updateWidget(androidName: kind.provider);
+      }
     } catch (e) {
       debugPrint('[WidgetService] push error: $e');
     }

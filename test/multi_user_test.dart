@@ -8,6 +8,7 @@ import 'package:finance_tracker/screens/activity/day_list.dart';
 import 'package:finance_tracker/services/ai_service.dart';
 import 'package:finance_tracker/services/supabase_service.dart';
 import 'package:finance_tracker/theme/categories.dart';
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -52,6 +53,13 @@ void main() {
       expect(accountSortIndex('daily'), lessThan(accountSortIndex('business')));
       expect(accountSortIndex('business'), lessThan(accountSortIndex('older')));
     });
+    test('typed categories get a fitting picture, unknown ones the plain one', () {
+      expect(categoryStyle('Editing').icon, Icons.movie_outlined);
+      expect(categoryStyle('Editing').label, 'Editing');
+      expect(categoryStyle('subscription').icon, Icons.subscriptions_outlined);
+      expect(categoryStyle('credit').icon, Icons.category_outlined);
+      expect(categoryStyle('pottery').color, isNull);
+    });
     test('longer income names still look like income', () {
       expect(categoryStyle('rental income').label, 'Income');
       expect(isIncomeCategory('food'), isFalse);
@@ -74,6 +82,11 @@ void main() {
           http.Response('{"error":"daily_limit","kind":"parse"}', 429));
       expect(r, isA<AiUnavailable>());
       expect('$r', contains('form still works'));
+    });
+    test('a login without AI gets a calm message too', () async {
+      final r = await parse(http.Response('{"error":"ai_off"}', 403));
+      expect('$r', contains('off for this account'));
+      expect('$r', contains('form'));
     });
     test('a busy upstream is an ordinary failure', () async {
       expect(await parse(http.Response('{"error":"rate_limit"}', 429)), isNull);

@@ -16,6 +16,7 @@ import 'account_edit_screen.dart';
 import 'delete_account_screen.dart';
 import 'export_sheet.dart';
 import 'privacy_screen.dart';
+import 'widgets_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -129,6 +130,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ]),
         ),
         if (onPhone) Section(
+          title: 'Home screen',
+          child: AppCard(children: [
+            ListRow(
+              leading: const IconTile(Icons.widgets_outlined),
+              title: 'Widgets',
+              subtitle: '${HomeWidgetKind.values.length} to choose from',
+              chevron: true,
+              onTap: () => openPage(context, const WidgetsScreen()),
+            ),
+          ]),
+        ),
+        if (onPhone) Section(
           title: 'Privacy',
           child: AppCard(children: [
             _Toggle(
@@ -138,7 +151,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onChanged: _setAppLock,
             ),
             _Toggle(
-              title: 'Hide amounts on the widget',
+              title: 'Hide amounts on widgets',
               subtitle: 'Shows dots instead of numbers',
               value: WidgetService.instance.hideAmounts,
               onChanged: WidgetService.instance.setHideAmounts,
@@ -173,7 +186,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: 'You’re in the demo',
                 subtitle: 'Made-up data. Changes are gone when you leave',
               ),
-              ActionRow('Leave the demo', onTap: _leaveDemo),
+              ActionRow(kIsWeb ? 'Sign in' : 'Leave the demo',
+                  onTap: _leaveDemo),
             ]),
           )
         else Section(
