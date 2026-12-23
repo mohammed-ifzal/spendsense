@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="A spending tracker for shared bills and UPI payments. Try it on made-up data, no account needed.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#0A0608">
+  <meta name="apple-mobile-web-app-title" content="SpendSense">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>SpendSense</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body { background: #0A0608; }
+    #loading {
+      position: fixed; inset: 0; margin: auto; height: 1.5em; text-align: center;
+      color: #AC9BA3; font: 15px/1.5 system-ui, sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <p id="loading" role="status">Loading SpendSense. The first visit takes a few seconds.</p>
+  <script>
+    addEventListener('flutter-first-frame', () => document.getElementById('loading').remove());
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

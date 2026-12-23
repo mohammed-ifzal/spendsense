@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same values as AppColors in lib/theme/app_theme.dart. -->
+<resources>
+    <color name="widget_card">#191115</color>
+    <color name="widget_base">#0A0608</color>
+    <color name="widget_line">#2B2027</color>
+    <color name="widget_text">#F5EDEF</color>
+    <color name="widget_muted">#AC9BA3</color>
+    <color name="widget_accent">#F0A8B8</color>
+    <color name="widget_on_accent">#2A1620</color>
+    <string name="widget_name">SpendSense</string>
+    <string name="widget_description">Spending balance and a button to log a payment</string>
+    <string name="widget_log">Log</string>
+    <string name="widget_log_label">Log a payment</string>
+    <string name="widget_empty">Open the app to set this up</string>
+    <string name="widget_hidden">Open the app to see it</string>
+    <string name="widget_hidden_label">Amount hidden</string>
+    <string name="widget_none_today">₹0.00 spent today</string>
+</resources>
